@@ -46,12 +46,12 @@ public abstract class MixinServerPlayer_messageSuppress extends Player
 	}
 
 	@Inject(method = "sendSystemMessage(Lnet/minecraft/network/chat/Component;Z)V", at = @At("HEAD"), cancellable = true)
-	private void unplugged$onSendSystemMessage(Component component, boolean bypassHiddenChat, CallbackInfo ci)
+	private void unplugged$onSendSystemMessage(Component message, boolean overlay, CallbackInfo ci)
 	{
-		boolean hide = PlayerEventsHandler.getInstance().shouldHideJoin(component.getString());
+		boolean hide = PlayerEventsHandler.getInstance().shouldHideJoin(message.getString());
 //		UnpluggedAfk.debugLog("onSendSystemMessage(): hide: [{}] // message: [{}]", hide, component.getString());
 
-		if (hide && UnpluggedPlayerUtils.matchesJoinPattern(component))
+		if (hide && UnpluggedPlayerUtils.matchesJoinPattern(message))
 		{
 			ci.cancel();
 		}

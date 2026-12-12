@@ -35,7 +35,7 @@ import java.util.function.BooleanSupplier;
 public class MixinMinecraftServer
 {
 	@Inject(method = "tickServer", at = @At(value = "TAIL"))
-	private void unplugged$onServerTick(BooleanSupplier hasTimeLeft, CallbackInfo ci)
+	private void unplugged$onServerTick(BooleanSupplier haveTime, CallbackInfo ci)
 	{
 		ServerEventsHandler.getInstance().onTick((MinecraftServer) (Object) this);
 	}

@@ -36,7 +36,7 @@ public abstract class MixinPlayerList_messageSuppress
 {
 	@Inject(method = "broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V", at = @At("HEAD"),
 	        cancellable = true)
-	private void unplugged$hideSystemBroadcasts(Component message, boolean bypassHiddenChat, CallbackInfo ci)
+	private void unplugged$hideSystemBroadcasts(Component message, boolean overlay, CallbackInfo ci)
 	{
 		final boolean hide = PlayerEventsHandler.getInstance().shouldHideJoin(message.getString());
 //		UnpluggedAfk.debugLog("[System] hide: {} // message: [{}]", hide, message.getString());

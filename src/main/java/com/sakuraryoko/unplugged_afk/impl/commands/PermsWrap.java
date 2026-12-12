@@ -53,7 +53,7 @@ public class PermsWrap
 	{
 		if (!ConfigWrap.mainOpt().advancedAdminOptions)
 		{
-			return Predicates.alwaysFalse();
+			return AlwaysFalse.ALWAYS_FALSE.cast();
 		}
 
 ////#if MC >= 1.16.5
@@ -75,6 +75,6 @@ public class PermsWrap
 
   	public static PermissionLevel permissionFromInt(int level)
   	{
-  		return PermissionLevel.byId(Mth.clamp(level, 0, PermissionLevel.OWNERS.id()));
+  		return PermissionLevel.byId(Math.clamp(level, 0, PermissionLevel.OWNERS.id()));
   	}
 }

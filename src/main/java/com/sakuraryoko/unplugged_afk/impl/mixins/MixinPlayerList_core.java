@@ -95,20 +95,20 @@ public abstract class MixinPlayerList_core
 	                        target = "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/level/ClientInformation;)Lnet/minecraft/server/level/ServerPlayer;"
 	               )
 	)
-	private ServerPlayer unplugged$respawnShadow(MinecraftServer server, ServerLevel level, GameProfile profile,
-													ClientInformation ci,
+	private ServerPlayer unplugged$respawnShadow(MinecraftServer server, ServerLevel level, GameProfile gameProfile,
+													ClientInformation clientInformation,
 													Operation<ServerPlayer> original,
 													@Local(argsOnly = true) ServerPlayer player,
 													@Local(argsOnly = true) boolean keepEverything)
 	{
 		if (player instanceof UnpluggedServerPlayer sp && !sp.isValid())
 		{
-			UnpluggedServerPlayer newSp = UnpluggedServerPlayer.respawnUnplugged(server, level, profile, ci);
-			UnpluggedPlayerUtils.respawnUnpluggedAfk(profile, sp, newSp);
+			UnpluggedServerPlayer newSp = UnpluggedServerPlayer.respawnUnplugged(server, level, gameProfile, clientInformation);
+			UnpluggedPlayerUtils.respawnUnpluggedAfk(gameProfile, sp, newSp);
 			newSp.restoreFrom(player, keepEverything);
 			return newSp;
 		}
 
-		return original.call(server, level, profile, ci);
+		return original.call(server, level, gameProfile, clientInformation);
 	}
 }

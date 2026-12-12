@@ -55,11 +55,11 @@ public abstract class MixinMinecraft
     }
 
     @Inject(method = "setLevel", at = @At("HEAD"))
-    private void corelib$onWorldJoinPre(ClientLevel clientLevel, CallbackInfo ci)
+    private void corelib$onWorldJoinPre(ClientLevel level, CallbackInfo ci)
     {
         if (this.level == null)
         {
-            ((ClientEventsManager) ClientEventsManager.getInstance()).onJoining(clientLevel);
+            ((ClientEventsManager) ClientEventsManager.getInstance()).onJoining(level);
 
             if (Reference.EXPERIMENTAL && NetworkServiceManager.getInstance().isClientStarted())
             {
@@ -70,34 +70,34 @@ public abstract class MixinMinecraft
         }
         else
         {
-            ((ClientEventsManager) ClientEventsManager.getInstance()).onDimensionChangePre(clientLevel);
-            this.lastLevel = clientLevel;
+            ((ClientEventsManager) ClientEventsManager.getInstance()).onDimensionChangePre(level);
+            this.lastLevel = level;
         }
     }
 
     @Inject(method = "setLevel", at = @At("RETURN"))
-    private void corelib$onWorldJoinPost(ClientLevel clientLevel, CallbackInfo ci)
+    private void corelib$onWorldJoinPost(ClientLevel level, CallbackInfo ci)
     {
         if (this.lastLevel != null)
         {
             ConfigManager.getInstance().reloadAllConfigs();
-            ((ClientEventsManager) ClientEventsManager.getInstance()).onDimensionChangePost(clientLevel);
+            ((ClientEventsManager) ClientEventsManager.getInstance()).onDimensionChangePost(level);
         }
         else
         {
             if (this.isLocalServer())
             {
-                ((ClientEventsManager) ClientEventsManager.getInstance()).onOpenConnection(clientLevel);
+                ((ClientEventsManager) ClientEventsManager.getInstance()).onOpenConnection(level);
             }
 
-            ((ClientEventsManager) ClientEventsManager.getInstance()).onJoined(clientLevel);
+            ((ClientEventsManager) ClientEventsManager.getInstance()).onJoined(level);
         }
 
-        this.lastLevel = clientLevel;
+        this.lastLevel = level;
     }
 
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("HEAD"))
-    private void corelib$onDisconnectPre(Screen screen, boolean transferring, CallbackInfo ci)
+    private void corelib$onDisconnectPre(Screen screen, boolean keepResourcePacks, CallbackInfo ci)
     {
         if (this.lastLevel == null)
         {
@@ -115,7 +115,7 @@ public abstract class MixinMinecraft
     }
 
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("RETURN"))
-    private void corelib$onDisconnectPost(Screen screen, boolean transferring, CallbackInfo ci)
+    private void corelib$onDisconnectPost(Screen screen, boolean keepResourcePacks, CallbackInfo ci)
     {
         if (this.lastLevel != null)
         {

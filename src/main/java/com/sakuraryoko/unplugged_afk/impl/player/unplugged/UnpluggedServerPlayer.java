@@ -209,7 +209,7 @@ public class UnpluggedServerPlayer extends ServerPlayer
 			PlayerEventsHandler.getInstance().addShouldHideJoin(name);
 		}
 
-		pl.placeNewPlayer(new UnpluggedConnection(PacketFlow.SERVERBOUND), shadow, new CommonListenerCookie(profile, 0, ClientInformation.createDefault(), true));
+		pl.placeNewPlayer(new UnpluggedConnection(PacketFlow.SERVERBOUND), shadow, CommonListenerCookie.createInitial(profile, true));
 
 		UnpluggedPlayerUtils.loadPlayerNbt(shadow);
 
@@ -336,7 +336,7 @@ public class UnpluggedServerPlayer extends ServerPlayer
 			shadow.startingPosition = () -> onStartingPositonWrap(shadow, pos);
 		}
 
-		pl.placeNewPlayer(new UnpluggedConnection(PacketFlow.SERVERBOUND), shadow, new CommonListenerCookie(profile, 0, ClientInformation.createDefault(), true));
+		pl.placeNewPlayer(new UnpluggedConnection(PacketFlow.SERVERBOUND), shadow, CommonListenerCookie.createInitial(profile, true));
 
 		UnpluggedPlayerUtils.loadPlayerNbt(shadow);
 

@@ -21,13 +21,19 @@
 package com.sakuraryoko.unplugged_afk.impl;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.MapCodec;
 import com.sakuraryoko.corelib.impl.modinit.ModInitManager;
+import com.sakuraryoko.unplugged_afk.impl.commands.AlwaysFalse;
 import com.sakuraryoko.unplugged_afk.impl.modinit.InitWrap;
 import com.sakuraryoko.unplugged_afk.impl.modinit.UnpluggedInit;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 
 @Mod(Reference.MOD_ID)
@@ -42,5 +48,10 @@ public class UnpluggedAfk {
 
 	public UnpluggedAfk(IEventBus eventBus, Dist dist, ModContainer container) {
 		ModInitManager.getInstance().registerModInitHandler(UnpluggedInit.getInstance());
+
+        PERMISSION_CHECK_TYPES.register(eventBus);
 	}
+
+    private static final DeferredRegister<MapCodec<? extends PermissionCheck>> PERMISSION_CHECK_TYPES = DeferredRegister.create(Registries.PERMISSION_CHECK_TYPE, Reference.MOD_ID);
+    public static final DeferredHolder<?, ?> ALWAYS_FALSE = PERMISSION_CHECK_TYPES.register("always_false", () -> AlwaysFalse.MAP_CODEC);
 }

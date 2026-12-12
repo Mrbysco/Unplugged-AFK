@@ -43,7 +43,7 @@ public abstract class MixinServerLoginPacketListenerImpl
 	@WrapOperation(method = "verifyLoginAndFinishConnectionSetup",
 						at = @At(value = "INVOKE",
 									target = "Lnet/minecraft/server/players/PlayerList;canPlayerLogin(Ljava/net/SocketAddress;Lnet/minecraft/server/players/NameAndId;)Lnet/minecraft/network/chat/Component;"))
-	private Component unplugged$checkForStaleShadow(PlayerList instance, SocketAddress socketAddress,
+	private Component unplugged$checkForStaleShadow(PlayerList instance, SocketAddress address,
 														NameAndId nameAndId,
 														Operation<Component> original)
 	{
@@ -53,6 +53,6 @@ public abstract class MixinServerLoginPacketListenerImpl
 
 		UnpluggedPlayerUtils.checkForUnpluggedAtPreLogin(instance, profile, player);
 
-		return original.call(instance, socketAddress, nameAndId);
+		return original.call(instance, address, nameAndId);
 	}
 }

@@ -66,9 +66,9 @@ public abstract class MixinMinecraftServer
     }
 
     @Inject(method = "reloadResources", at = @At("TAIL"))
-    private void corelib$onReloadResources(Collection<String> collection, CallbackInfoReturnable<CompletableFuture<Void>> cir)
+    private void corelib$onReloadResources(Collection<String> packsToEnable, CallbackInfoReturnable<CompletableFuture<Void>> cir)
     {
-        ((ServerEventsManager) ServerEventsManager.getInstance()).onReloadCompleteInternal((MinecraftServer) (Object) this, collection);
+        ((ServerEventsManager) ServerEventsManager.getInstance()).onReloadCompleteInternal((MinecraftServer) (Object) this, packsToEnable);
     }
 
     @Inject(method = "stopServer", at = @At("HEAD"))
@@ -94,7 +94,7 @@ public abstract class MixinMinecraftServer
     }
 
     @Inject(method = "tickServer", at = @At("RETURN"))
-    private void corelib$onTickServer(BooleanSupplier booleanSupplier, CallbackInfo ci)
+    private void corelib$onTickServer(BooleanSupplier haveTime, CallbackInfo ci)
     {
         TickManager.getInstance().onServerTick((MinecraftServer) (Object) this);
     }

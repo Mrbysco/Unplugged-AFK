@@ -23,7 +23,6 @@ package com.sakuraryoko.unplugged_afk.impl.player;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.authlib.GameProfile;
-import com.mojang.brigadier.context.CommandContext;
 import com.sakuraryoko.corelib.impl.config.ConfigManager;
 import com.sakuraryoko.unplugged_afk.api.state.GameState;
 import com.sakuraryoko.unplugged_afk.api.state.PosState;
@@ -44,7 +43,6 @@ import com.sakuraryoko.unplugged_afk.impl.player.unplugged.UnpluggedServerPlayer
 import com.sakuraryoko.unplugged_afk.impl.player.wrap.GameWrap;
 import com.sakuraryoko.unplugged_afk.impl.player.wrap.PosWrap;
 import com.sakuraryoko.unplugged_afk.impl.player.wrap.ProfileWrap;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -397,10 +395,9 @@ public class PlayerManager
 	}
 
 	@ApiStatus.Internal
-	public ImmutableList<GameProfile> getSpawnCommandSuggestions(@Nonnull CommandContext<CommandSourceStack> ctx)
+	public ImmutableList<GameProfile> getSpawnCommandSuggestions(MinecraftServer server)
 	{
 		ImmutableList.Builder<GameProfile> builder = ImmutableList.builder();
-		MinecraftServer server = ctx.getSource().getServer();
 		PlayerList playerList = server.getPlayerList();
 		final List<ServerPlayer> players = playerList.getPlayers();
 
@@ -429,10 +426,9 @@ public class PlayerManager
 	}
 
 	@ApiStatus.Internal
-	public ImmutableList<GameProfile> getKickCommandSuggestions(@Nonnull CommandContext<CommandSourceStack> ctx)
+	public ImmutableList<GameProfile> getKickCommandSuggestions(MinecraftServer server)
 	{
 		ImmutableList.Builder<GameProfile> builder = ImmutableList.builder();
-		MinecraftServer server = ctx.getSource().getServer();
 		PlayerList playerList = server.getPlayerList();
 		final List<ServerPlayer> players = playerList.getPlayers();
 

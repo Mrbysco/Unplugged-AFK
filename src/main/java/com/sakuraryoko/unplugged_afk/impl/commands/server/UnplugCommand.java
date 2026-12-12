@@ -22,8 +22,6 @@ package com.sakuraryoko.unplugged_afk.impl.commands.server;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.sakuraryoko.corelib.api.commands.IServerCommand;
 import com.sakuraryoko.unplugged_afk.impl.Reference;
@@ -36,6 +34,8 @@ import com.sakuraryoko.unplugged_afk.impl.player.wrap.ProfileWrap;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
@@ -52,15 +52,19 @@ public class UnplugCommand implements IServerCommand
     {
         dispatcher.register(
                 literal(this.getName())
-                        .requires(PermsWrap.check(this.getNode(), ConfigWrap.cmdOpt().unplugCommandPermissions))
+                        .requires(PermsWrap.check(this.getName(), ConfigWrap.cmdOpt().unplugCommandPermissions))
                         .executes(ctx -> this.setUnpluggedAfk(ctx, -1, ""))
-                        .then(argument("minutes", IntegerArgumentType.integer(1))
-                                      .requires(PermsWrap.check(this.getNode(), ConfigWrap.cmdOpt().unplugCommandPermissions))
-                                      .executes(ctx -> this.setUnpluggedAfk(ctx, IntegerArgumentType.getInteger(ctx, "minutes"), ""))
-                                      .then(argument("reason", StringArgumentType.greedyString())
-                                                    .requires(PermsWrap.check(this.getNode(), ConfigWrap.cmdOpt().unplugCommandPermissions))
-                                                    .executes(ctx -> this.setUnpluggedAfk(ctx, IntegerArgumentType.getInteger(ctx, "minutes"), StringArgumentType.getString(ctx, "reason")))
-                                      )
+                        .then(argument("minutes", IntegerArgument.integer(1))
+                                .requires(PermsWrap.check(this.getName(), ConfigWrap.cmdOpt().unplugCommandPermissions))
+                                .executes(ctx ->
+                                        this.setUnpluggedAfk(ctx, IntegerArgument.getInteger(ctx, "minutes"), "")
+                                )
+                                .then(argument("reason", StringArgument.greedyString())
+                                        .requires(PermsWrap.check(this.getName(), ConfigWrap.cmdOpt().unplugCommandPermissions))
+                                        .executes(ctx ->
+                                                this.setUnpluggedAfk(ctx, IntegerArgument.getInteger(ctx, "minutes"), StringArgument.getString(ctx, "reason"))
+                                        )
+                                )
                         )
         );
     }

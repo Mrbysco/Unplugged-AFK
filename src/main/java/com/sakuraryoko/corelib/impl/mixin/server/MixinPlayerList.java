@@ -1,21 +1,21 @@
 /*
- * This file is part of the CoreLib project, licensed under the
+ * This file is part of the Core Lib API project, licensed under the
  * GNU Lesser General Public License v3.0
  *
- * Copyright (C) 2024  Sakura Ryoko and contributors
+ * Copyright (C) 2026  Sakura Ryoko and contributors
  *
- * CoreLib is free software: you can redistribute it and/or modify
+ * Core Lib API is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * CoreLib is distributed in the hope that it will be useful,
+ * Core Lib API is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU Lesser General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
- * along with CoreLib.  If not, see <https://www.gnu.org/licenses/>.
+ * along with Core Lib API.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package com.sakuraryoko.corelib.impl.mixin.server;
@@ -49,23 +49,22 @@ public abstract class MixinPlayerList
     }
 
     @Inject(method = "canPlayerLogin", at = @At("RETURN"))
-    private void corelib$canPlayerLogin(SocketAddress socketAddress, NameAndId nameAndId, CallbackInfoReturnable<Component> cir)
-	{
-		((PlayerEventsManager) PlayerEventsManager.getInstance()).onConnection(socketAddress, new GameProfile(nameAndId.id(), nameAndId.name()), cir.getReturnValue());
+    private void corelib$canPlayerLogin(SocketAddress address, NameAndId nameAndId, CallbackInfoReturnable<Component> cir)
+    {
+        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onConnection(address, new GameProfile(nameAndId.id(), nameAndId.name()), cir.getReturnValue());
     }
 
-    // onPlayerConnect
     @Inject(method = "placeNewPlayer", at = @At("HEAD"))
-    private void corelib$onPlaceNewPlayerPre(Connection connection, ServerPlayer serverPlayer, CommonListenerCookie commonListenerCookie, CallbackInfo ci)
+    private void corelib$onPlaceNewPlayerPre(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci)
     {
-        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerJoinPre(serverPlayer, connection);
+        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerJoinPre(player, connection);
     }
 
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
-    private void corelib$onPlaceNewPlayerPost(Connection connection, ServerPlayer serverPlayer, CommonListenerCookie commonListenerCookie, CallbackInfo ci)
+    private void corelib$onPlaceNewPlayerPost(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci)
     {
-        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerJoinPost(serverPlayer, connection);
-        this.sendAnnouncerPacket(connection, serverPlayer);
+        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerJoinPost(player, connection);
+        this.sendAnnouncerPacket(connection, player);
     }
 
     @Unique
@@ -79,7 +78,7 @@ public abstract class MixinPlayerList
 
     // respawnPlayer
     @Inject(method = "respawn", at = @At("RETURN"))
-    private void corelib$onRespawn(ServerPlayer serverPlayer, boolean bl, Entity.RemovalReason removalReason, CallbackInfoReturnable<ServerPlayer> cir)
+    private void corelib$onRespawn(ServerPlayer serverPlayer, boolean keepAllPlayerData, Entity.RemovalReason removalReason, CallbackInfoReturnable<ServerPlayer> cir)
     {
         // serverPlayer = oldObject
         ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerRespawn(cir.getReturnValue());
@@ -87,13 +86,13 @@ public abstract class MixinPlayerList
 
     // remove
     @Inject(method = "remove", at = @At("HEAD"))
-    private void corelib$onRemove(ServerPlayer serverPlayer, CallbackInfo ci)
+    private void corelib$onRemove(ServerPlayer player, CallbackInfo ci)
     {
-        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerLeave(serverPlayer);
+        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onPlayerLeave(player);
     }
 
     // disconnectAllPlayers
-    @Inject(method = "removeAll", at = @At("HEAD"))
+    @Inject(method = "removeAllForShutdown", at = @At("HEAD"))
     private void corelib$onRemoveAll(CallbackInfo ci)
     {
         ((PlayerEventsManager) PlayerEventsManager.getInstance()).onDisconnectAll();
@@ -103,12 +102,11 @@ public abstract class MixinPlayerList
     private void corelib$onSetViewDistance(int viewDistance, CallbackInfo ci)
     {
         ((PlayerEventsManager) PlayerEventsManager.getInstance()).onSetViewDistance(viewDistance);
-        // Under 1.17, simulationDistance and viewDistance is basically the same (aka watchDistance)
     }
 
     @Inject(method = "setSimulationDistance", at = @At("HEAD"))
-    private void corelib$onSetSimulationDistance(int viewDistance, CallbackInfo ci)
+    private void corelib$onSetSimulationDistance(int simulationDistance, CallbackInfo ci)
     {
-        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onSetSimulationDistance(viewDistance);
+        ((PlayerEventsManager) PlayerEventsManager.getInstance()).onSetSimulationDistance(simulationDistance);
     }
 }

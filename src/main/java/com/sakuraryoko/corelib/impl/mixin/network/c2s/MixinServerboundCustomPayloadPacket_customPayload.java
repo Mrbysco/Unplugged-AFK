@@ -20,10 +20,64 @@
 
 package com.sakuraryoko.corelib.impl.mixin.network.c2s;
 
-import com.sakuraryoko.corelib.impl.util.MixinDummy;
-import org.spongepowered.asm.mixin.Mixin;
+import java.util.ArrayList;
+import java.util.List;
 
-@Mixin(MixinDummy.class)
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+
+import com.sakuraryoko.corelib.impl.network.PayloadManager;
+
+@Mixin(ServerboundCustomPayloadPacket.class)
 public class MixinServerboundCustomPayloadPacket_customPayload
 {
+    @ModifyArgs(method = "<clinit>",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/util/Util;make(Ljava/lang/Object;Ljava/util/function/Consumer;)Ljava/lang/Object;"))
+    @SuppressWarnings("unchecked")
+    private static <T extends CustomPacketPayload.TypeAndCodec<B, P>, B extends FriendlyByteBuf, P extends CustomPacketPayload> void corelib$injectC2SPayloadTypes(Args args)
+    {
+        // Copy and replace if and only if not found
+        ArrayList<T> list = args.get(0);
+        ArrayList<T> newList = new ArrayList<>();
+
+        List<CustomPacketPayload.TypeAndCodec<B, P>> toRegister = PayloadManager.getInstance().onRegisterC2SPayloads();
+        List<CustomPacketPayload.TypeAndCodec<B, P>> notFound = new ArrayList<>(toRegister);
+        boolean updated = false;
+
+        for (T e : list)
+        {
+            CustomPacketPayload.Type<?> type = e.type();
+
+            for (CustomPacketPayload.TypeAndCodec<B, P> entry : toRegister)
+            {
+                if (type.equals(entry.type()))
+                {
+                    notFound.remove(entry);
+                }
+            }
+
+            newList.add(e);
+        }
+
+        if (!notFound.isEmpty())
+        {
+            for (CustomPacketPayload.TypeAndCodec<B, P> entry : notFound)
+            {
+                newList.add((T) entry);
+            }
+
+            updated = true;
+        }
+
+        if (updated)
+        {
+            args.set(0, newList);
+        }
+    }
 }

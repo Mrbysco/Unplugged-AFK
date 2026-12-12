@@ -24,10 +24,9 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sakuraryoko.corelib.api.commands.IServerCommand;
 import com.sakuraryoko.corelib.api.modinit.ModInitData;
 import com.sakuraryoko.corelib.impl.config.ConfigManager;
@@ -54,8 +53,11 @@ import com.sakuraryoko.unplugged_afk.impl.player.wrap.ProfileWrap;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
@@ -82,173 +84,175 @@ public class UnpluggedAdminCommand implements IServerCommand
     {
         dispatcher.register(
                 literal(this.getName())
-                        .requires(PermsWrap.check(this.getNode(), ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                        .requires(PermsWrap.check(this.getName(), ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
                         .executes(this::about)
                         .then(literal("save")
-                                      .requires(PermsWrap.check(this.getNode()+".save", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .executes(this::save)
+                                .requires(PermsWrap.check(this.getName()+".save", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .executes(this::save)
                         )
                         .then(literal("reload")
-                                      .requires(PermsWrap.check(this.getNode()+".reload", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .executes(this::reload)
+                                .requires(PermsWrap.check(this.getName()+".reload", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .executes(this::reload)
                         )
                         .then(literal("list")
-                                      .requires(PermsWrap.check(this.getNode()+".list", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .executes(this::listUnpluggedMap)
-                                      .then(literal("players")
-                                                    .requires(PermsWrap.checkAdv(this.getNode()+".list.players", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                    .executes(this::listPlayerMap)
-                                      )
-                                      .then(literal("unplugged")
-                                                    .requires(PermsWrap.checkAdv(this.getNode()+".list.unplugged", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                    .executes(this::listUnpluggedMap)
-                                      )
-                                      .then(literal("all")
-                                                    .requires(PermsWrap.checkAdv(this.getNode()+".list.all", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                    .executes(this::listAll)
-                                      )
+                                .requires(PermsWrap.check(this.getName()+".list", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .executes(this::listUnpluggedMap)
+                                .then(literal("players")
+                                        .requires(PermsWrap.checkAdv(this.getName()+".list.players", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                        .executes(this::listPlayerMap)
+                                )
+                                .then(literal("unplugged")
+                                        .requires(PermsWrap.checkAdv(this.getName()+".list.unplugged", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                        .executes(this::listUnpluggedMap)
+                                )
+                                .then(literal("all")
+                                        .requires(PermsWrap.checkAdv(this.getName()+".list.all", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                        .executes(this::listAll)
+                                )
                         )
                         .then(literal("info")
-                                      .requires(PermsWrap.checkAdv(this.getNode()+".info", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .executes(this::infoPlayer)
-                                      .then(argument("player", EntityArgument.player())
-                                                    .executes(ctx ->
-                                                                      this.infoPlayer(ctx, EntityArgument.getPlayer(ctx, "player"))
-                                                    )
-                                      )
+                                .requires(PermsWrap.checkAdv(this.getName()+".info", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .executes(this::infoPlayer)
+                                .then(argument("player", EntityArgument.player())
+                                        .executes(ctx ->
+                                                this.infoPlayer(ctx, EntityArgument.getPlayer(ctx, "player"))
+                                        )
+                                )
                         )
                         .then(literal("purge")
-                                      .requires(PermsWrap.check(this.getNode()+".purge", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .executes(this::purgePlayers)
+                                .requires(PermsWrap.check(this.getName()+".purge", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .executes(this::purgePlayers)
                         )
                         .then(literal("spawn")
-                                      .requires(PermsWrap.check(this.getNode()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .then(argument("player", StringArgumentType.string())
-                                                    .suggests(
-                                                            (ctx, builder) ->
-                                                                    SharedSuggestionProvider.suggest(
-                                                                            PlayerManager.getInstance().getSpawnCommandSuggestions(ctx),
-                                                                            builder,
-                                                                            ProfileWrap::name,
-                                                                            PlayerUtils::formatEntityTooltip
-                                                                    )
-                                                    )
-                                                    .requires(PermsWrap.check(this.getNode()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                    .executes(ctx ->
-                                                              {
-                                                                  String result = StringArgumentType.getString(ctx, "player");
-                                                                  return this.createUnplugged(ctx, result, -1, "");
-                                                              }
-                                                    )
-                                                    .then(argument("minutes", IntegerArgumentType.integer(1))
-                                                                  .requires(PermsWrap.check(this.getNode()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                                  .executes(ctx ->
-                                                                            {
-                                                                                String result = StringArgumentType.getString(ctx, "player");
-                                                                                return this.createUnplugged(ctx, result, IntegerArgumentType.getInteger(ctx, "minutes"), "");
-                                                                            }
-                                                                  )
-                                                                  .then(argument("reason", StringArgumentType.greedyString())
-                                                                                .requires(PermsWrap.check(this.getNode()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                                                .executes(ctx ->
-                                                                                          {
-                                                                                              String result = StringArgumentType.getString(ctx, "player");
-                                                                                              return this.createUnplugged(ctx, result, IntegerArgumentType.getInteger(ctx, "minutes"), StringArgumentType.getString(ctx, "reason"));
-                                                                                          }
-                                                                                )
-                                                                  )
-                                                    )
-                                      )
+                                .requires(PermsWrap.check(this.getName()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .then(argument("player", StringArgument.string())
+                                        .suggests(serverOnlyCustom(
+                                                (server, ctx, builder) ->
+                                                        SuggestionContext.suggest(
+                                                                PlayerManager.getInstance().getSpawnCommandSuggestions(server),
+                                                                builder,
+                                                                ProfileWrap::name,
+                                                                PlayerUtils::formatEntityTooltip
+                                                        )
+                                        ))
+                                        .requires(PermsWrap.check(this.getName()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                        .executes(ctx ->
+                                                {
+                                                    String result = StringArgument.getString(ctx, "player");
+                                                    return this.createUnplugged(ctx, result, -1, "");
+                                                }
+                                        )
+                                        .then(argument("minutes", IntegerArgument.integer(1))
+                                                .requires(PermsWrap.check(this.getName()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                                .executes(ctx ->
+                                                        {
+                                                            String result = StringArgument.getString(ctx, "player");
+                                                            return this.createUnplugged(ctx, result, IntegerArgument.getInteger(ctx, "minutes"), "");
+                                                        }
+                                                )
+                                                .then(argument("reason", StringArgument.greedyString())
+                                                        .requires(PermsWrap.check(this.getName()+".spawn", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                                        .executes(ctx ->
+                                                                {
+                                                                    String result = StringArgument.getString(ctx, "player");
+                                                                    return this.createUnplugged(ctx, result, IntegerArgument.getInteger(ctx, "minutes"), StringArgument.getString(ctx, "reason"));
+                                                                }
+                                                        )
+                                                )
+                                        )
+                                )
                         )
                         .then(literal("kick")
-                                      .requires(PermsWrap.check(this.getNode()+".kick", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .then(argument("target", StringArgumentType.string())
-                                                    .suggests(
-                                                            (ctx, builder) ->
-                                                                    SharedSuggestionProvider.suggest(
-                                                                            PlayerManager.getInstance().getKickCommandSuggestions(ctx),
-                                                                            builder,
-                                                                            ProfileWrap::name,
-                                                                            PlayerUtils::formatEntityTooltip
-                                                                    )
-                                                    )
-                                                    .requires(PermsWrap.check(this.getNode()+".kick", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                    .executes(ctx ->
-                                                              {
-                                                                  String result = StringArgumentType.getString(ctx, "target");
-                                                                  return this.kickUnplugged(ctx, result);
-                                                              }
-                                                    )
-                                      )
+                                .requires(PermsWrap.check(this.getName()+".kick", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .then(argument("target", StringArgument.string())
+                                        .suggests(serverOnlyCustom(
+                                                (server, ctx, builder) ->
+                                                        SuggestionContext.suggest(
+                                                                PlayerManager.getInstance().getKickCommandSuggestions(server),
+                                                                builder,
+                                                                ProfileWrap::name,
+                                                                PlayerUtils::formatEntityTooltip
+                                                        )
+                                        ))
+                                        .requires(PermsWrap.check(this.getName()+".kick", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                        .executes(ctx ->
+                                                {
+                                                    String result = StringArgument.getString(ctx, "target");
+                                                    return this.kickUnplugged(ctx, result);
+                                                }
+                                        )
+                                )
                         )
                         .then(literal("set")
-                                      .requires(PermsWrap.checkAdv(this.getNode()+".set", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                      .then(argument("config", StringArgumentType.string())
-                                                    .suggests(
-                                                            (ctx, builder) ->
-                                                                    SharedSuggestionProvider.suggest(
-                                                                            UnpluggedConfigHandler.getInstance().configSuggestions(),
-                                                                            builder,
-                                                                            k -> k,
-                                                                            Component::literal
-                                                                    )
-                                                    )
-                                                    .requires(PermsWrap.checkAdv(this.getNode()+".set", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
-                                                    .then(argument("value", StringArgumentType.greedyString())
-                                                                  .suggests((ctx, builder) ->
-                                                                            {
-                                                                                String configName = StringArgumentType.getString(ctx, "config");
-                                                                                Pair<Field, Object> targetData = UnpluggedConfigHandler.getInstance().getConfigInstanceByField(configName);
+                                .requires(PermsWrap.checkAdv(this.getName()+".set", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                .then(argument("config", StringArgument.string())
+                                        .suggests(serverOnlyCustom(
+                                                (server, ctx, builder) ->
+                                                        SuggestionContext.suggest(
+                                                                UnpluggedConfigHandler.getInstance().configSuggestions(),
+                                                                builder,
+                                                                k -> k,
+                                                                Component::literal
+                                                        )
+                                        ))
+                                        .requires(PermsWrap.checkAdv(this.getName()+".set", ConfigWrap.cmdOpt().unpluggedAdminCommandPermissions))
+                                        .then(argument("value", StringArgument.greedyString())
+                                                .suggests(serverOnlyCustom(
+                                                        (server, ctx, builder) ->
+                                                        {
+                                                            String configName = StringArgument.getString(ctx, "config");
+                                                            Pair<Field, Object> targetData = UnpluggedConfigHandler.getInstance().getConfigInstanceByField(configName);
 
-                                                                                if (targetData != null)
-                                                                                {
-                                                                                    Field targetField = targetData.getLeft();
-                                                                                    Object targetInstance = targetData.getRight();
+                                                            if (targetData != null)
+                                                            {
+                                                                Field targetField = targetData.getLeft();
+                                                                Object targetInstance = targetData.getRight();
 
-                                                                                    try
-                                                                                    {
-                                                                                        Class<?> type = targetField.getType();
-                                                                                        Object currentValue = targetField.get(targetInstance);
+                                                                try
+                                                                {
+                                                                    Class<?> type = targetField.getType();
+                                                                    Object currentValue = targetField.get(targetInstance);
 
-                                                                                        if (currentValue != null)
-                                                                                        {
-                                                                                            // Illegal Character prevention.
-                                                                                            if (type == String.class)
-                                                                                            {
-                                                                                                builder.suggest(currentValue.toString().replace('§', '&'));
-                                                                                            }
-                                                                                            else
-                                                                                            {
-                                                                                                builder.suggest(currentValue.toString());
-                                                                                            }
-                                                                                        }
+                                                                    if (currentValue != null)
+                                                                    {
+                                                                        // Illegal Character prevention.
+                                                                        if (type == String.class)
+                                                                        {
+                                                                            builder.suggest(currentValue.toString().replace('§', '&'));
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            builder.suggest(currentValue.toString());
+                                                                        }
+                                                                    }
 
-                                                                                        if (type == boolean.class || type == Boolean.class)
-                                                                                        {
-                                                                                            builder.suggest("true");
-                                                                                            builder.suggest("false");
-                                                                                        }
-                                                                                        else if (type.isEnum())
-                                                                                        {
-                                                                                            for (Object enumConstant : type.getEnumConstants())
-                                                                                            {
-                                                                                                builder.suggest(((Enum<?>) enumConstant).name());
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                    catch (Exception ignored) {}
-                                                                                }
+                                                                    if (type == boolean.class || type == Boolean.class)
+                                                                    {
+                                                                        builder.suggest("true");
+                                                                        builder.suggest("false");
+                                                                    }
+                                                                    else if (type.isEnum())
+                                                                    {
+                                                                        for (Object enumConstant : type.getEnumConstants())
+                                                                        {
+                                                                            builder.suggest(((Enum<?>) enumConstant).name());
+                                                                        }
+                                                                    }
+                                                                }
+                                                                catch (Exception ignored) {}
+                                                            }
 
-                                                                                return builder.buildFuture();
-                                                                            })
-                                                                  .executes(ctx ->
-                                                                              {
-                                                                                  String result = StringArgumentType.getString(ctx, "config");
-                                                                                  return this.setConfig(ctx, result, StringArgumentType.getString(ctx, "value"));
-                                                                              }
-                                                                  )
-                                                    )
-                                      )
+                                                            return builder.buildFuture();
+                                                        })
+                                                )
+                                                .executes(ctx ->
+                                                        {
+                                                            String result = StringArgument.getString(ctx, "config");
+                                                            return this.setConfig(ctx, result, StringArgument.getString(ctx, "value"));
+                                                        }
+                                                )
+                                        )
+                                )
                         )
         );
     }
@@ -263,6 +267,11 @@ public class UnpluggedAdminCommand implements IServerCommand
     public String getModId()
     {
         return Reference.MOD_ID;
+    }
+
+    private static SuggestionProvider<CommandSourceStack> serverOnlyCustom(ServerOnlyCustomSuggestion suggestion)
+    {
+        return suggestion.toBrigadier();
     }
 
     private int about(CommandContext<CommandSourceStack> ctx)
@@ -534,7 +543,8 @@ public class UnpluggedAdminCommand implements IServerCommand
     @ApiStatus.Internal
     private int createUnplugged(CommandContext<CommandSourceStack> ctx, String result, int time, String reason)
     {
-        ImmutableList<GameProfile> list = PlayerManager.getInstance().getSpawnCommandSuggestions(ctx);
+        MinecraftServer server = ctx.getSource().getServer();
+        ImmutableList<GameProfile> list = PlayerManager.getInstance().getSpawnCommandSuggestions(server);
         boolean found = false;
         String reply = "";
 
@@ -611,7 +621,8 @@ public class UnpluggedAdminCommand implements IServerCommand
     @ApiStatus.Internal
     private int kickUnplugged(CommandContext<CommandSourceStack> ctx, String result)
     {
-        ImmutableList<GameProfile> list = PlayerManager.getInstance().getKickCommandSuggestions(ctx);
+        MinecraftServer server = ctx.getSource().getServer();
+        ImmutableList<GameProfile> list = PlayerManager.getInstance().getKickCommandSuggestions(server);
         boolean found = false;
         String reply = "";
 
@@ -621,7 +632,6 @@ public class UnpluggedAdminCommand implements IServerCommand
             {
                 try
                 {
-                    MinecraftServer server = ctx.getSource().getServer();
                     PlayerList playerList = server.getPlayerList();
                     List<ServerPlayer> players = playerList.getPlayers();
 
